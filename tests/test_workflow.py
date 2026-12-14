@@ -197,6 +197,22 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("Brak pliku", result.stderr)
         self.assertNotIn("Traceback", result.stderr)
 
+    def test_lstm_batch_roundtrip_and_gradient_step(self):
+        torch = importlib.import_module("torch")
+        model_module = self.module("src.model")
+        tokenizer = self.module("src.tokenizer").CharacterTokenizer()
+        model = model_module.LSTMPasswordModel(tokenizer.vocab_size)
+        inputs, targets = model_module.make_batch(["one", " two "], tokenizer, 66, torch.device("cpu"))
+        logits = model(inputs)
+        self.assertEqual(tuple(logits.shape), (2, 65, tokenizer.vocab_size))
+        loss = torch.nn.functional.cross_entropy(
+            logits.reshape(-1, tokenizer.vocab_size),
+            targets.reshape(-1),
+            ignore_index=tokenizer.pad_id,
+        )
+        loss.backward()
+        self.assertIsNotNone(model.output.weight.grad)
+
 
 if __name__ == "__main__":
     unittest.main()
