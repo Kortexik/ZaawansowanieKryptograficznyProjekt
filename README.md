@@ -1,8 +1,12 @@
-# M1 i M2 Konrada
+# M1–M4
 
-Gotowe są przygotowanie danych, tokenizer, słownik bazowy i obliczanie trafień. Model LSTM, trening i generowanie należą do Kacpra i nie są jeszcze zaimplementowane.
+Gotowe są przygotowanie danych, tokenizer, słownik bazowy i obliczanie trafień. Dostępne są także model LSTM, trening oraz generowanie kandydatów.
 
-Potrzebny jest Python 3.10 lub nowszy. Ta część nie wymaga instalowania bibliotek.
+Potrzebny jest Python 3.10 lub nowszy oraz PyTorch:
+
+```bash
+python3.11 -m pip install -r requirements.txt
+```
 
 ## Uruchomienie
 
@@ -53,6 +57,41 @@ Do uczenia Kacper dostaje `train.txt`, `val.txt` i `tokenizer.json`. Plików z `
 - Ziarno podziału to `42`, zmieniane przez `--seed`. Te same dane i parametry dają te same podziały, tokenizer i słownik bazowy. Sole powstają losowo, więc hashe mogą różnić się między uruchomieniami.
 - Słownik bazowy porządkujemy według malejącej częstości, przy remisie alfabetycznie. `--baseline-size` zmienia jego limit. Liczności pochodzą wyłącznie z wartości przypisanych do treningu.
 - Suma `sha256_of_read_bytes` dotyczy przeczytanych bajtów. Bez limitu obejmuje cały plik, z `--limit` tylko odczytany początek. Próba na początku RockYou nie musi być reprezentatywna dla całego pliku.
+
+## Trening i generowanie LSTM
+
+Trening na małej próbce:
+
+```bash
+python3.11 -m src.train \
+  --train data/proba/train.txt \
+  --val data/proba/val.txt \
+  --tokenizer data/proba/tokenizer.json \
+  --output artifacts/proba-model \
+  --epochs 3 \
+  --device mps
+```
+
+Po treningu wygeneruj zamknięty słownik:
+
+```bash
+python3.11 -m src.generate \
+  --model artifacts/proba-model/model.pt \
+  --tokenizer data/proba/tokenizer.json \
+  --output artifacts/proba-generated.txt \
+  --count 10000 \
+  --device mps
+```
+
+W głównym przebiegu użyj domyślnych plików z `data/processed` i wygeneruj 100 tys. kandydatów:
+
+```bash
+python3.11 -m src.train --output artifacts/model --device mps
+python3.11 -m src.generate --model artifacts/model/model.pt \
+  --output artifacts/generated.txt --count 100000 --device mps
+```
+
+Generowanie nie czyta pliku testowego ani odpowiedzi testowych.
 
 ## Tokenizer dla Kacpra
 
